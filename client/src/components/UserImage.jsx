@@ -1,9 +1,6 @@
 import { Box } from "@mui/material";
-import { buildApiUrl } from "../config";
 
-const UserImage = ({ image, size = "60px" }) => {
-  const imageSrc = image ? buildApiUrl(`/assets/${image}`) : "";
-
+const UserImage = ({ image , size = "60px" }) => {
   return (
     <Box width={size} height={size}>
       <img
@@ -11,7 +8,7 @@ const UserImage = ({ image, size = "60px" }) => {
         width={size}
         height={size}
         alt="user"
-        src={imageSrc}
+        src={`https://intelligent-supplychain-management.onrender.com/assets/${image}`}
       />
     </Box>
   );

@@ -20,7 +20,6 @@ import RadioGroup from '@mui/material/RadioGroup';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
-import { buildApiUrl } from "../../config";
 
 
 const registerSchema = yup.object().shape({
@@ -118,7 +117,7 @@ const Form = () => {
     formData.append("picturePath", values.picture.name);
 
     const savedUserResponse = await fetch(
-      buildApiUrl("/auth/register"),
+      "https://intelligent-supplychain-management.onrender.com/auth/register",
       {
         method: "POST",
         body: formData,
@@ -136,7 +135,7 @@ const Form = () => {
   };
 
   const login = async (values, onSubmitProps) => {
-    const loggedInResponse = await fetch(buildApiUrl("/auth/login"), {
+    const loggedInResponse = await fetch("https://intelligent-supplychain-management.onrender.com/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
@@ -157,7 +156,7 @@ const Form = () => {
  
   const VerifyEmail = async (values, onSubmitProps) => {
     try {
-      const response = await fetch(buildApiUrl("/auth/verify-email"), {
+      const response = await fetch("https://intelligent-supplychain-management.onrender.com/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -177,7 +176,7 @@ const Form = () => {
     }
   };
   const resetPasswordSecurity = async (values, onSubmitProps) => {
-    const response = await fetch(buildApiUrl("/auth/reset-password-security"), {
+    const response = await fetch("https://intelligent-supplychain-management.onrender.com/auth/reset-password-security", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),

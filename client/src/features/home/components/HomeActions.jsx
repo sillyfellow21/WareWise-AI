@@ -17,11 +17,18 @@ const supplierButtonSx = {
 function HomeActions({ role }) {
   if (role === 'supplier') {
     return (
-      <Link to="/myproduct">
-        <Button variant="outlined" size="large" sx={supplierButtonSx}>
-          Add your product
-        </Button>
-      </Link>
+      <Box display="flex" gap={3} flexWrap="wrap">
+        <Link to="/myproduct">
+          <Button variant="outlined" size="large" sx={supplierButtonSx}>
+            Add your product
+          </Button>
+        </Link>
+        <Link to="/rescue">
+          <Button variant="contained" size="large" color="secondary" sx={{ fontSize: '1.25rem', padding: '12px 24px' }}>
+            Expiry Rescue
+          </Button>
+        </Link>
+      </Box>
     );
   }
 
@@ -36,6 +43,11 @@ function HomeActions({ role }) {
         <Link to="/prediction">
           <Button variant="contained" size="large">
             Sales prediction
+          </Button>
+        </Link>
+        <Link to="/rescue">
+          <Button variant="outlined" size="large" color="secondary">
+            Expiry Rescue
           </Button>
         </Link>
       </Box>

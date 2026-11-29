@@ -1,318 +1,192 @@
 <div align="center">
 
-# 🌸 WareWise 🌸
+# WareWise
 
-### 🍡 a friendly way to run a warehouse — plan stock, approve orders, forecast demand 🍡
+### Catch perishable stock before it expires unsold
 
-**Pastel on the outside, dependable on the inside.**
+**WareWise predicts which units of food, dairy and medicine will still be on the
+shelf when their date runs out, while there is still time to sell, move or donate
+them.**
 
-`vibes · pastel ✨`
-
-| 🧁 | 🌸 | 🍡 |
-| --- | --- | --- |
-| plan stock | approve orders | forecast demand |
+**Live demo:** https://warewise-client.onrender.com/
 
 </div>
 
 ---
 
-## 👉 Try it now
+## The problem
 
-**https://warewise-client.onrender.com/**
+Every grocery, pharmacy and small distributor holds stock with a date on it, and
+expiry is usually discovered too late, when someone pulls the spoiled carton
+off the shelf. By then the only thing left to do is throw it away.
 
-That is the only link you need. Taking it for a spin takes a minute:
+The scale is large. UNEP's *Food Waste Index Report 2024* estimates that
+**1.05 billion tonnes of food were wasted in 2022**, about a fifth of all food
+available to consumers, and that figure counts only retail, food service and
+households. Medicines expire on shelves the same way. Much of it was perfectly
+good a week earlier, when a discount, a transfer to a busier branch or a call
+to a food bank could still have saved it.
 
-1. Open the link in any browser — phone or laptop, nothing to install.
-2. Sign in with one of the demo accounts below (or create your own account).
-3. Click through the whole app — home page, product marketplace, product details,
-   ordering, your profile and the sales-prediction chart.
+The information needed to see it coming already exists in most shops: *how much
+of each delivery is left* and *how fast it sells*. Nobody puts the two together
+lot by lot, every day. Spreadsheets and stock systems show what you have. They
+don't show **what you are going to lose**.
 
-> 🤍 **Tiny note:** if the first page takes about a minute to appear, the demo is just
-> waking up. It sleeps when nobody is visiting — reload once and it will be there.
+## What WareWise does about it
 
-### 🔑 Demo email & password
+**Expiry Rescue** treats every delivery as a dated *lot* and plays it forward.
 
-| Who they are | What they can do | Email | Password |
+1. **Sell oldest first.** Shoppers and pickers take the earliest-expiring stock
+   first (FEFO, *first-expiry-first-out*), so each lot's demand is whatever the lots
+   expiring before it leave behind.
+2. **Find the leftovers.** With a daily sales rate *d*, total sales by day *t* can
+   never exceed *d × t*. Walking the lots in expiry order gives the units each lot
+   will sell before its date, and **the units that will still be there when it
+   expires**.
+3. **Pick the cheapest rescue that still works:**
+   - **Mark down**, if a discount within the cap (50% by default) can lift sales
+     enough to clear the lot in time. The discount comes from the sales uplift
+     needed and the price sensitivity, rounded up to the next 5%.
+   - **Donate or transfer**, if the lot expires within two days or no reasonable
+     markdown would clear it. It goes to a food bank, shelter, clinic or another
+     branch while it is still safe to use.
+   - **Remove**, if it is already past its date. The write-off is recorded too.
+4. **Keep the receipt.** Every markdown, donation, transfer and write-off goes into
+   a ledger, so a shop can show what it saved and a donation partner can see what
+   it received.
+
+The model is deliberately simple and explainable. Every recommendation says *why*
+in plain words, for example: "100 units will be left over at today's pace. About
+25% off should sell them in time." People decide. WareWise never changes a price
+or ships anything on its own.
+
+### A worked example (the demo data)
+
+The demo supplier account holds three perishable products. On a fresh boot (lot
+dates are reset relative to server start-up, so the figures drift slightly as the
+days count down):
+
+| Lot | Units | Sells / day | Expires in | Will sell | Left over | WareWise says |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Fresh Milk `MLK-0412` | 120 | 40 | 2 days | 80 | **40** | Donate: too close to its date for a markdown to work |
+| Fresh Milk `MLK-0417` | 300 | 40 | 7 days | 200 | **100** | **25% off** clears it in time |
+| Whole Wheat Bread `BRD-1103` | 70 | 60 | 1 day | 60 | **10** | Donate today |
+| Paracetamol `PCM-24A` | 900 | 25 | 30 days | 750 | **150** | **15% off**, a month ahead of the problem |
+| Paracetamol `PCM-25C` | 1,000 | 25 | 180 days | 1,000 | 0 | Safe |
+
+The second milk lot is the point. Looked at on its own, 300 cartons with a week to
+go and 40 sold a day seems fine. But the older lot takes the first two days of
+demand, which leaves only 200 sales for the newer one. Seeing that a week early is
+the difference between a 25% markdown and 100 litres in the bin.
+
+---
+
+## Try it
+
+1. Open **https://warewise-client.onrender.com/**. If the first page takes about a
+   minute, the free server is waking up. Reload once.
+2. Sign in as the demo **supplier**: `johndoe@example.com` / `password123`.
+3. Click **Expiry Rescue** on the home page.
+4. Read the radar, change a product's sales rate and watch the forecast move,
+   track a new delivery, then press **Act** on a lot to mark it down, donate it,
+   transfer it or write it off. The ledger and the *rescued so far* figure update
+   straight away.
+
+| Who | What they see | Email | Password |
 | --- | --- | --- | --- |
-| 🟣 **Supplier** | List products, see who booked them | `johndoe@example.com` | `password123` |
-| 🔵 **Employee** | Browse the marketplace, order, see forecasts | `janesmith@example.com` | `password456` |
+| **Supplier** | Expiry Rescue with live demo lots, own products, bookings | `johndoe@example.com` | `password123` |
+| **Employee** | Marketplace, ordering, demand forecasts | `janesmith@example.com` | `password456` |
 
-Five more demo accounts are ready too:
+More demo accounts: `michaeljohnson@example.com` / `password789`,
+`emilydavis@example.com` / `password101`, `davidwilson@example.com` / `password102`,
+`sophiamartinez@example.com` / `password103`, `danielanderson@example.com` /
+`password104`. You can also register your own account. Expiry Rescue works on any
+product you list.
 
-| Email | Password |
+> These logins are public on purpose. Don't store anything personal in them.
+
+## Who it's for
+
+| Who | What Expiry Rescue changes |
 | --- | --- |
-| `michaeljohnson@example.com` | `password789` |
-| `emilydavis@example.com` | `password101` |
-| `davidwilson@example.com` | `password102` |
-| `sophiamartinez@example.com` | `password103` |
-| `danielanderson@example.com` | `password104` |
+| **Grocers and mini-marts** | Dairy, bread and produce get marked down while discounts still sell, instead of binned at closing time. |
+| **Pharmacies and clinics** | Short-dated medicine shows up months ahead, in time to sell it, move it to a busier branch or return it. |
+| **Distributors and wholesalers** | One screen across every lot, ranked by money at risk, not by product name. |
+| **Food banks and NGOs** | A steady, recorded flow of still-usable surplus instead of whatever is left when it is already too late. |
 
-You can also register a brand-new account from the sign-up screen.
+## The rest of WareWise
 
-> ⚠️ These logins are public on purpose — please don't keep anything personal in them.
+Expiry Rescue sits on a working marketplace:
 
----
+- **Marketplace.** Suppliers list products with price, stock and reorder levels.
+  Employees browse, book and order.
+- **Demand forecasts.** A Python forecasting service charts expected demand for the
+  year ahead.
+- **Profiles**, with avatars, and light/dark themes.
+- **A payments experiment.** A Solidity contract on the Sepolia testnet, kept
+  separate from the order flow (see [docs/BLOCKCHAIN_SPEC.md](docs/BLOCKCHAIN_SPEC.md)).
 
-## 🤔 What is WareWise, in plain words?
+## What's real today, and what isn't yet
 
-Every business that buys or sells things keeps asking the same three questions:
+**Works end to end:** sign-up and sign-in, marketplace, ordering, profiles, demand
+charts, and all of Expiry Rescue: lots, the FEFO risk radar, recommendations,
+markdown/donate/transfer/write-off actions and the impact ledger. Expiry Rescue
+routes act only as the signed-in user from the verified token.
 
-> *"What do we have, what do we need, and what should we buy next?"*
+**Honest limits:**
 
-WareWise is building toward one shared place for those three questions. Today it
-gives **suppliers and employees** a common screen — list products, browse the
-marketplace, book what you need and look at a demand forecast — instead of
-spreadsheets, chats and paper notes.
+- **Demand is a flat daily rate.** It comes from the sales rate you enter, or from a
+  labelled *estimated* rate (reorder point ÷ 7) when none is recorded. Seasonality,
+  weekday patterns and learned rates from real sales history are the next step.
+- **Price sensitivity is one assumption** (1.5: 10% off sells 15% more), not
+  learned per product.
+- **A markdown is a plan.** Its value in the ledger is what it is *expected* to
+  recover. Donations, transfers and write-offs are actual stock movements.
+- **No donation-partner network yet.** You type the recipient. Matching surplus to
+  nearby food banks and notifying them automatically is on the roadmap.
+- **Older routes are weaker.** The marketplace routes inherited from the hackathon
+  prototype don't enforce ownership yet (see [docs/SECURITY_SPEC.md](docs/SECURITY_SPEC.md)).
+- **Free hosting.** The demo database lasts 30 days and the server sleeps when idle.
+  Treat it as a prototype.
 
-Two ideas the product is built around:
+## Roadmap
 
-- **People decide, not software.** A forecast is a suggestion, never an automatic order.
-- **Keep the receipt.** Products, bookings and profile changes are written to the
-  database, so the marketplace has a history instead of a guess.
-
----
-
-## 🧁 What can I do in the demo?
-
-- 🏠 **Home** — a quick overview with shortcuts to everything else.
-- 🛍️ **Marketplace** — every product suppliers have listed, with prices and stock.
-- 📄 **Product details** — a closer look at one item, and a button to book it.
-- 📦 **My products** *(suppliers)* — add your own products and see who booked them.
-- 👤 **Profile** — update your details and profile picture.
-- 📈 **Sales predictions** — a chart estimating demand for the coming months.
-- ⛓️ **Payments** — a testnet wallet screen: connect a wallet and try the
-  deposit / transfer / withdraw contract with **test ETH on Sepolia**.
-- 🙈 **Safe by design** — anything that removes data asks you to confirm first.
-
----
-
-## 🍰 The cute part
-
-Warehouse software usually looks like a spreadsheet that gave up. Ours doesn't. 🧁
-
-- **Pastel everything** — a calm blue accent on soft off-whites (`client/src/theme.js`),
-  with blush pinks and lilac in the artwork. Nothing shouts.
-- **A rounded, friendly font** — Rubik throughout, so nothing feels like a form letter.
-- **Rounded cards and soft edges** — buttons, boxes and pictures are gently rounded,
-  the way a paper cut-out is.
-- **Light 🌞 and dark 🌙 modes** — flip between them from the navigation bar when the
-  light is not your friend.
-- **A hand-drawn backdrop** — the payment screen sits on a soft gradient sprinkled with
-  little blossoms (`client/public/mainbackground.svg`), and the browser tab gets a
-  pastel flower (`client/public/favicon.svg`).
-- **A face for every user** — upload a picture, or let the app draw your initials for
-  you, so nobody is stuck behind a grey silhouette.
-
-Soft on the surface, careful underneath: behind the pastel paint sits a typed, tested,
-security-conscious API. 🤍
+1. **Learned demand.** Derive each product's daily rate and weekday pattern from
+   recorded sales instead of a typed number.
+2. **Partner matching.** Register food banks and clinics with what they accept and
+   where they are, and offer each urgent lot to the nearest match.
+3. **Alerts.** A morning digest of the lots that need action today.
+4. **Learned price sensitivity.** Measure how each markdown actually sold, and tune
+   the next one.
 
 ---
 
-## 🎯 Who is it for?
+## How it's built
 
-| Person | What WareWise does for them today |
+| Part | Choice |
 | --- | --- |
-| 🏭 **Suppliers** | List products with a price, quantity and category, and see who has booked them. |
-| 👩‍💼 **Employees** | Browse the marketplace, book the items they need, and keep a profile with a picture. |
-| 🧠 **Everyone** | One shared marketplace, a demand forecast for the year ahead, and a demo wallet screen. |
+| Web app | React 18, Vite 5, Material UI, Redux Toolkit |
+| API | Node.js 22, Express, TypeScript |
+| Expiry engine | Dependency-free TypeScript ([`server/src/modules/rescue/engine.ts`](server/src/modules/rescue/engine.ts)), unit-tested |
+| Database | PostgreSQL 16 through Prisma (`StockLot`, `RescueAction`, `Product.avgDailySales`) |
+| Forecasting | Python 3.12, FastAPI |
+| Payments experiment | Solidity, Foundry, wagmi, Sepolia testnet |
+| Hosting | Render Blueprint ([`render.yaml`](render.yaml)): app, API, forecasting, database |
 
-Manager approvals, purchase orders and stock history are the next milestone. They are
-designed in [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) but **not built yet**.
-
-### How a booking flows
-
-1. A supplier adds a product to the marketplace. 🛒
-2. An employee finds it, opens the details page and books it. 🔍
-3. The supplier sees who booked it. 🧾
-4. The predictions screen shows what demand is likely to look like. 🔮
-
-That is the whole loop **today**. Purchase requests, manager approval, deliveries
-and stock movements are designed but not built — see
-[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
-
----
-
-## 🧰 What it's built on — and why
-
-You never need to read this to *use* WareWise, but here is the honest list. Every
-choice below was made on purpose.
-
-| Part | What we chose | Why we chose it |
-| --- | --- | --- |
-| Web app | **React 18 + Vite 5** | The largest community in front-end work, instant reload while building, and a small static build any CDN can host for free. |
-| Look and feel | **Material UI + Emotion** | Accessible, battle-tested building blocks; theming lets us paint it pastel without fighting the library. |
-| App state | **Redux Toolkit** (+ redux-persist) | One predictable store for "who is signed in", and it remembers you after a page refresh. |
-| Server data | **`fetch` inside components** | No caching layer to reason about for a demo. TanStack Query is installed and its provider is mounted, but no query hook is used yet. |
-| Forms | **Formik + Yup** | The well-trodden pair for sign-up and product forms — the validation rules stay readable. |
-| Charts | **Nivo** | A lovely demand line chart in a handful of lines, and it scales to any screen. |
-| Wallets | **wagmi + viem + RainbowKit** | The payment experiment needs a wallet; these make connecting friendly and absorb the messy chain details. |
-| API | **Node.js 22 + Express + TypeScript** | The same language as the browser, so types travel end to end and slips get caught before they ship. |
-| Safety rails | **helmet, CORS allowlist, rate limits, request ids** | Boring, well-known defaults that stop the obvious attacks and make every log searchable. |
-| Database | **PostgreSQL 16 + Prisma** | Stock and orders are naturally relational; Prisma gives type-safe queries and real migrations. |
-| Cache & limits | **Redis-compatible Key Value** *(provisioned, unused)* | Render creates it and `/ready` reports it, but no code connects to it yet — caching and shared rate limiting are still to come. |
-| Forecasting | **Python 3.12 + FastAPI** | Python is where the data tooling lives, and FastAPI documents and validates the contract for us. |
-| Payments (experiment) | **Solidity + Foundry** | A real contract plus a Sepolia testnet wallet screen, kept deliberately separate from the order flow until settlement is designed. |
-| Hosting | **Render Blueprint** (`render.yaml`) | One file brings up the app, API, forecasting service, database and cache together — with a free tier to try. |
-| Local setup | **Makefile + Docker Compose** | `make infra-up`, then `make dev` — the same few words work on every machine. |
-
-Everything deeper — architecture, deployment, configuration, endpoints — is folded into
-the *For the technical team* section at the bottom of this page.
-
----
-
-## ✅ What works today — and what is still a demo
-
-**Works end to end in the live demo:**
-
-- Signing in, creating an account and resetting a password
-- The product marketplace and product pages
-- Ordering and booking products
-- Profiles and profile pictures
-- The sales-prediction chart
-
-**Still honest-to-goodness demo grade:**
-
-- **Forecasts** come from a simple built-in calculation — an educated guess based on
-  recent patterns — not yet a model trained on years of real sales.
-- **Payments** are a mock-up: you can walk through the page, but no real money moves.
-- **The blockchain side is real, but a separate experiment.** A Solidity contract
-  ([`foundry/src/Payment.sol`](foundry/src/Payment.sol)) implements registration,
-  deposits, transfers and withdrawals with a Chainlink USD/ETH price feed, and the
-  Payments page can connect a testnet wallet to it and move **test ETH on Sepolia**.
-  It is deliberately not wired into the order flow: the API never records or
-  verifies a transaction, the contract address is hard-coded in
-  `client/src/constants.js`, and there are no deployment scripts or contract tests.
-  Read it as a taste of what on-chain settlement could look like, not as a payment
-  system. Details: [docs/BLOCKCHAIN_SPEC.md](docs/BLOCKCHAIN_SPEC.md).
-- **Demo data** lives on free hosting: the database is kept for **30 days**, and the
-  site can briefly go offline if the free plan runs out of credits. Treat it as a
-  prototype, not a bank.
-- **Permissions are still being built**, so demo accounts see a similar view today.
-
-We would rather say this out loud than pretend. 🤍
-
----
-
-## 💬 Questions people ask
-
-**Do I need to install anything?**  
-No. Any browser is enough.
-
-**Does it cost money?**  
-No — the demo is free to try.
-
-**Can I break something?**  
-Nothing that matters. It runs on demo data and can always be reset.
-
-**It loaded slowly — is it down?**  
-It was probably waking up. Free hosting puts the site to sleep after about 15 quiet
-minutes; the first page then takes roughly a minute, and everything is quick after that.
-
-**Is the project finished?**  
-It is a working prototype with more on the way — see *What works today* above.
-
-**I'm not technical — is this page for me?**  
-Yes, and you can stop right here if you like. The nerdy details (architecture, setup
-commands, API reference) are folded away at the bottom for the technical team.
-
----
-
-## 🤝 Contributing
-
-Small, focused changes — one idea at a time. If you change how something behaves,
-update the matching document in `docs/` and add tests for the new behaviour.
-Guidelines for developers: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## 🔐 Security
-
-Please don't report security problems as public comments — follow
-[SECURITY.md](SECURITY.md) instead. Never put real customer information, passwords
-or access keys into this repository.
-
----
+```text
+browser ──HTTPS──▶ client/ (React)
+                       │
+                       ▼
+                 server/ (Express + TypeScript) ──▶ ml-service/ (FastAPI forecasts)
+                 ├─ auth · users · products
+                 └─ rescue/  ← lots, FEFO risk engine, rescue ledger
+                       │
+                       ▼
+                 PostgreSQL (Prisma)
+```
 
 <details>
-<summary>🧑‍💻 <b>For the technical team</b> — architecture, status, deployment, local setup, configuration and API reference</summary>
-
-WareWise is a monorepo: a React single-page client, a Node/TypeScript API,
-a FastAPI forecasting service, a Solidity payment workspace, a Render Blueprint
-deployment file and a Makefile for the local workflow.
-
-## 🗺️ Architecture
-
-```text
-   browser 🌸
-       │  secure connection (HTTPS)
-       ▼
-┌────────────────────┐         ┌────────────────────┐
-│ client/            │         │ ml-service/        │
-│ React + Vite SPA   │         │ FastAPI forecasting│
-│ MUI · Redux · wagmi│         │ baseline model     │
-└─────────┬──────────┘         └─────────┬──────────┘
-          │  VITE_API_BASE_URL           │ ML_SERVICE_URL
-          ▼                              │
-┌─────────────────────────────────────┐  │
-│ server/  Node + TypeScript API      │◄─┘
-│ auth · users · products · health    │
-│ helmet · CORS · rate limit · metrics│
-└───────┬─────────────────────┬───────┘
-        │ postgres://         │ redis://
-        ▼                     ▼
-┌─────────────────┐   ┌─────────────────┐
-│ Render Postgres │   │ Render Key Value│
-│ system of record│   │ not wired yet  │
-└─────────────────┘   └─────────────────┘
-
-      ⛓ foundry/ · Payment.sol (settlement contract)
-```
-
-The client talks to the API over HTTPS. The API owns authentication, the business
-rules and persistence. Postgres is the system of record, and forecasting is isolated
-in the ML service. Key Value is provisioned but nothing connects to it yet, and
-blockchain lives in the client and the contract in `foundry/` — there is no backend
-adapter for it.
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## 📁 Repository layout
-
-```text
-warewise/
-├── client/             🎀 React 18 + Vite SPA (MUI, Redux Toolkit, wagmi)
-├── server/             🍡 Express API: typed modules in src/, legacy prototype in index.js
-├── ml-service/         🔮 FastAPI forecasting service (+ Dockerfile)
-├── foundry/            ⛓  Payment.sol workspace (Solidity + Foundry)
-├── docs/               📚 Product, API, data, security, ML and deployment specs
-├── render.yaml         🚀 Render Blueprint: whole stack in one sync
-├── docker-compose.yml  🐳 Local Postgres 16 + Redis 7
-└── Makefile            🧰 install · lint · test · build · dev · infra-up
-```
-
-Solidity libraries are not vendored into the repository: `foundry/foundry.toml`
-remaps `@chainlink/contracts` (and friends) to `foundry/lib/`, so run `forge install`
-once before `forge build`.
-
-## 🧱 Project status
-
-WareWise began as a hackathon prototype and is being rebuilt in stages for real-world
-use. Nothing here pretends to be finished: [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)
-separates what runs from what is planned.
-
-A live instance of the current stack **is** running with the published demo
-credentials at the top of this page, and `render.yaml` is the fastest way to review
-the whole stack end to end. 🍡
-
-| State | Area |
-| --- | --- |
-| ✅ **Running** | Typed API foundation (helmet, strict body limit, CORS allowlist, request ids, redacted structured logs, rate limiting, liveness, truthful readiness, metrics) |
-| ✅ **Running** | Auth, users and products on the typed API (Prisma + Render Postgres): register/login/password-reset, profiles, paginated marketplace feeds, bookings, demo seed — serving the live demo |
-| ✅ **Running** | FastAPI contract foundation (health, readiness, validated single/batch forecasts, baseline recommendations) |
-| ✅ **Running** | React client builds with Vite; app shell, router and protected-route composition; zero lint warnings |
-| ✅ **Running** | Render Blueprint deployment definition, `GET /api/health`, `0.0.0.0:$PORT` binding, `VITE_API_BASE_URL` plumbing |
-| ✅ **Running** | Live Render deployment serving traffic: `warewise-client`, `warewise-api`, `warewise-ml` (Postgres + Key Value provisioned) |
-| 🚧 **In progress** | Sessions, RBAC · inventory, orders, payments modules |
-| 📅 **Planned** | Object storage · email · blockchain reconciliation · React TypeScript migration · integration & end-to-end tests · trained forecasting models |
-
----
+<summary><b>For developers:</b> deployment, local setup, configuration, endpoints and tests</summary>
 
 ## 🚀 Deployment
 
@@ -417,6 +291,11 @@ files before starting the API. Never commit real passwords, keys or `.env` files
 | `GET`·`POST`·`PATCH`·`DELETE` | `/products/:productId/…` | Detail, create, booking toggle, delete |
 | `GET` | `/assets/*` | Avatars (uploaded bytes or generated initials SVG) |
 | `GET` | `/predictMonthly?month&year` | Monthly forecast series (proxies `warewise-ml`, falls back locally) |
+| `GET` | `/rescue/radar` | Expiry risk for every lot you own: projected sales, units left over, recommendation |
+| `GET` | `/rescue/impact` | Rescue ledger totals and the latest entries |
+| `POST` | `/rescue/lots` | Track a dated delivery of one of your products |
+| `POST` | `/rescue/lots/:lotId/actions` | Record a markdown, donation, transfer or write-off |
+| `PATCH` | `/rescue/products/:productId/demand` | Set the daily sales rate the forecast uses |
 
 **Forecasting service** — `ml-service/` (deployed as `warewise-ml`, private to the API):
 `GET /health`, `GET /ready`, `POST /api/v1/forecast`, `POST /api/v1/forecast/batch`,
@@ -430,7 +309,7 @@ deployed — its route shapes now live on the typed API above).
 ```sh
 make install      # npm install for client + server
 make lint         # client eslint — passes with zero warnings
-make test         # tsc build + node:test API suite (health, /api/health, readiness, metrics)
+make test         # tsc build + node:test suite (API health checks, rescue auth, FEFO engine)
 make build        # vite production build
 make infra-up     # docker compose up -d postgres redis
 make infra-down   # docker compose down
@@ -453,28 +332,29 @@ node scripts/local-smoke.mjs
 
 | Doc | What's inside |
 | --- | --- |
-| [Product overview](docs/PRODUCT_SPEC.md) | Who WareWise is for and what it promises |
+| [Product overview](docs/PRODUCT_SPEC.md) | The expiry problem, users and workflows |
 | [Architecture](docs/ARCHITECTURE.md) | Topology, boundaries and the request path |
-| [Database design](docs/DATABASE_SCHEMA.md) | Entities, invariants and migrations |
+| [Database design](docs/DATABASE_SCHEMA.md) | Entities, including stock lots and the rescue ledger |
 | [API design](docs/API_SPEC.md) | Endpoints, auth, pagination and error shape |
 | [Forecasting](docs/ML_SPEC.md) | Forecast contracts and model expectations |
-| [Blockchain](docs/BLOCKCHAIN_SPEC.md) | Payment settlement requirements |
-| [Security](docs/SECURITY_SPEC.md) | Auth, secrets, logging and incident rules |
-| [Deployment](docs/DEPLOYMENT_SPEC.md) | Environments, Render Blueprint, delivery gates, observability |
-| [Implementation status](docs/IMPLEMENTATION_STATUS.md) | What runs, what is planned, and the decisions still needed |
+| [Blockchain](docs/BLOCKCHAIN_SPEC.md) | The payments experiment |
+| [Security](docs/SECURITY_SPEC.md) | Auth, secrets, logging and known gaps |
+| [Deployment](docs/DEPLOYMENT_SPEC.md) | Environments, Render Blueprint, delivery gates |
+| [Implementation status](docs/IMPLEMENTATION_STATUS.md) | What runs and what is planned |
 
 </details>
 
 ---
 
+## Contributing and security
+
+Keep changes small and focused, and update the matching file in `docs/` with
+tests for new behaviour ([CONTRIBUTING.md](CONTRIBUTING.md)). Report security
+issues privately as described in [SECURITY.md](SECURITY.md), never in a public
+issue.
+
 <div align="center">
 
-### ・:\*:・ 🌸 thank you for stopping by 🌸 ・:\*:・
-
-**WareWise** — count the boxes, keep the humans in charge.
-
-Try the demo: **https://warewise-client.onrender.com/**
-
-[⬆ back to the top](#-warewise-)
+**WareWise.** Sell it, move it or give it away, before it expires.
 
 </div>

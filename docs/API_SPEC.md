@@ -59,6 +59,30 @@ substring match. Requests are parameterized through Prisma.
   batches a full year against the ML service and caches it in memory for 15 minutes,
   falling back to the same baseline formula locally if the ML service is unreachable.
 
+### Expiry Rescue
+Every route requires `Authorization: Bearer <token>` and acts only as the user in
+the verified token, never as an id taken from the body or URL. Errors use the
+`{ error: { code, message, requestId } }` shape.
+
+- `GET /rescue/radar?elasticity&maxDiscountPct`: every active lot of the
+  signed-in user's products, with FEFO-projected sales, units and value left over
+  at expiry, a risk level (`safe` · `watch` · `urgent` · `expired`) and a
+  recommendation (`none` · `markdown` with a discount · `donate` · `remove`).
+  Products are ranked by value at risk. `untrackedProducts` lists products with
+  no lots yet.
+- `GET /rescue/impact`: the rescue ledger. Units and value rescued by markdown,
+  donation and transfer, units written off, the rescue rate, and the 15 latest
+  entries.
+- `POST /rescue/lots` `{ productId, quantity, expiresAt, unitCost?, lotCode? }`:
+  track a dated delivery of one of your own products (`403` otherwise).
+- `POST /rescue/lots/:lotId/actions` `{ action, quantity?, discountPct?, recipient? }`:
+  `action` is `markdown` (sets the lot's discount; only the latest markdown per lot
+  is kept in the ledger), `donate`, `transfer` or `writeoff` (these three take the
+  units off the lot and the product's stock).
+- `PATCH /rescue/products/:productId/demand` `{ avgDailySales }`: set the sales
+  rate the forecast uses. Without one, the engine uses a labelled estimate
+  (reorder point ÷ 7, else quantity ÷ 30).
+
 ## The target API (not implemented)
 
 The following is the design this API is meant to grow into. **None of it exists

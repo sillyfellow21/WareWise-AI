@@ -138,6 +138,7 @@ type SeedProduct = {
   reorderPoint: number;
   maxQuantity: number;
   category: string;
+  avgDailySales?: number;
 };
 
 const seedProducts: SeedProduct[] = [
@@ -225,7 +226,92 @@ const seedProducts: SeedProduct[] = [
     maxQuantity: 120,
     category: 'Footwear',
   },
+  // Perishables for the Expiry Rescue demo (owned by the demo supplier).
+  {
+    id: 'seed_product_fresh_milk',
+    ownerEmail: 'johndoe@example.com',
+    name: 'Fresh Milk 1L',
+    description: 'Pasteurised full-cream milk, chilled. Shelf life about 10 days.',
+    price: 1.2,
+    quantity: 420,
+    minQuantity: 50,
+    reorderPoint: 120,
+    maxQuantity: 600,
+    category: 'Dairy',
+    avgDailySales: 40,
+  },
+  {
+    id: 'seed_product_bread',
+    ownerEmail: 'johndoe@example.com',
+    name: 'Whole Wheat Bread',
+    description: 'Daily-baked 400g loaf. Best within 3 days.',
+    price: 1.5,
+    quantity: 70,
+    minQuantity: 20,
+    reorderPoint: 60,
+    maxQuantity: 150,
+    category: 'Bakery',
+    avgDailySales: 60,
+  },
+  {
+    id: 'seed_product_paracetamol',
+    ownerEmail: 'johndoe@example.com',
+    name: 'Paracetamol 500mg (strip of 10)',
+    description: 'Over-the-counter pain relief, blister strips.',
+    price: 0.4,
+    quantity: 1900,
+    minQuantity: 200,
+    reorderPoint: 175,
+    maxQuantity: 3000,
+    category: 'Pharmacy',
+    avgDailySales: 25,
+  },
 ];
+
+type SeedLot = {
+  id: string;
+  productId: string;
+  ownerId: string;
+  lotCode: string;
+  quantity: number;
+  unitCost: number;
+  /** Expiry relative to boot time, so the demo always shows live risk. */
+  expiresInDays: number;
+};
+
+/**
+ * Each lot is chosen to land in a different rescue outcome:
+ * milk A and bread A → donate (too close to expiry), milk B → ~25% markdown,
+ * paracetamol A → ~15% markdown, paracetamol B → safe.
+ */
+const seedLots: SeedLot[] = [
+  { id: 'seed_lot_milk_a', productId: 'seed_product_fresh_milk', ownerId: 'seed_user_johndoe', lotCode: 'MLK-0412', quantity: 120, unitCost: 0.9, expiresInDays: 2 },
+  { id: 'seed_lot_milk_b', productId: 'seed_product_fresh_milk', ownerId: 'seed_user_johndoe', lotCode: 'MLK-0417', quantity: 300, unitCost: 0.9, expiresInDays: 7 },
+  { id: 'seed_lot_bread_a', productId: 'seed_product_bread', ownerId: 'seed_user_johndoe', lotCode: 'BRD-1103', quantity: 70, unitCost: 0.8, expiresInDays: 1 },
+  { id: 'seed_lot_pcm_a', productId: 'seed_product_paracetamol', ownerId: 'seed_user_johndoe', lotCode: 'PCM-24A', quantity: 900, unitCost: 0.25, expiresInDays: 30 },
+  { id: 'seed_lot_pcm_b', productId: 'seed_product_paracetamol', ownerId: 'seed_user_johndoe', lotCode: 'PCM-25C', quantity: 1000, unitCost: 0.25, expiresInDays: 180 },
+];
+
+/**
+ * Creates the demo lots, and refreshes any whose date has passed so the
+ * long-lived demo database never fills up with stale, already-expired stock.
+ */
+const seedStockLots = async (prisma: ReturnType<typeof getPrisma>): Promise<void> => {
+  const now = Date.now();
+  for (const seed of seedLots) {
+    const { expiresInDays, ...fields } = seed;
+    const expiresAt = new Date(now + expiresInDays * 86_400_000);
+    const existing = await prisma.stockLot.findUnique({ where: { id: seed.id } });
+    if (!existing) {
+      await prisma.stockLot.create({ data: { ...fields, expiresAt } });
+    } else if (existing.expiresAt.getTime() < now) {
+      await prisma.stockLot.update({
+        where: { id: seed.id },
+        data: { quantity: seed.quantity, expiresAt, status: 'active', discountPct: null },
+      });
+    }
+  }
+};
 
 /**
  * Idempotent boot-time seed: creates the seven demo accounts (bcrypt-hashed
@@ -271,6 +357,7 @@ export const seedDatabase = async (): Promise<void> => {
         });
       }
     }
+    await seedStockLots(prisma);
     console.log(JSON.stringify({ service: 'warewise-api', event: 'seed_complete' }));
   } catch (error) {
     console.error(

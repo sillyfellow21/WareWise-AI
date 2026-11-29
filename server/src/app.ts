@@ -11,6 +11,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { assetsRouter } from './modules/assets/assets.routes.js';
+import { rescueRouter } from './modules/rescue/rescue.routes.js';
 import { predictMonthly } from './modules/predictions/predictions.controller.js';
 
 export const app = express();
@@ -57,6 +58,8 @@ app.use('/auth', authRouter);
 app.use('/users', usersRouter);
 app.use('/products', productsRouter);
 app.use('/assets', assetsRouter);
+// Expiry Rescue: perishable lots, waste-risk radar and the rescue ledger.
+app.use('/rescue', rescueRouter);
 app.get('/predictMonthly', predictMonthly);
 
 app.get('/metrics', (_request, response) => {

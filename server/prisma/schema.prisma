@@ -43,6 +43,9 @@ model Product {
   minQuantity  Float?
   reorderPoint Float?
   maxQuantity  Float?
+  /// Average units sold per day. Drives the Expiry Rescue forecast; when null
+  /// the engine falls back to a labelled estimate.
+  avgDailySales Float?
   status       String?
   category     String
   bookings     Json?
@@ -50,4 +53,43 @@ model Product {
   updatedAt    DateTime @updatedAt
 
   @@index([userId])
+}
+
+/// A dated batch of a product (one delivery, one expiry date). Perishable
+/// stock is tracked per lot so Expiry Rescue can predict which units will
+/// expire unsold. `status`: active | markdown | cleared.
+model StockLot {
+  id          String    @id @default(cuid())
+  productId   String
+  ownerId     String
+  lotCode     String
+  quantity    Float
+  unitCost    Float?
+  receivedAt  DateTime  @default(now())
+  expiresAt   DateTime
+  discountPct Float?
+  status      String    @default("active")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId])
+  @@index([productId])
+}
+
+/// Impact ledger: every markdown, donation, transfer or write-off recorded
+/// against a lot. `action`: markdown | donate | transfer | writeoff.
+model RescueAction {
+  id             String   @id @default(cuid())
+  lotId          String
+  productId      String
+  ownerId        String
+  action         String
+  quantity       Float
+  discountPct    Float?
+  recipient      String?
+  valueRecovered Float
+  createdAt      DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([lotId])
 }

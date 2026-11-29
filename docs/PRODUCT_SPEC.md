@@ -3,6 +3,22 @@
 ## Purpose
 WareWise helps warehouse teams buy, receive, store, and replenish inventory using supplier marketplace data and demand forecasts.
 
+## The problem WareWise solves first: perishable stock that expires unsold
+Food, dairy, bakery and medicine stock carries an expiry date, and most small
+distributors, groceries and pharmacies only find expired units when they pull
+them off the shelf. By then the only option left is the bin. **Expiry Rescue**
+projects each lot forward against its sales rate, oldest first, and flags the
+units that will be left over *while there is still time to act*:
+
+- **Mark down** when a discount within the cap can lift sales enough to clear the
+  lot before its date.
+- **Donate or transfer** when the lot is too close to expiry, or too large for any
+  reasonable markdown, while it is still safe to use.
+- **Remove** stock that is past its date, and record the write-off.
+
+Every action lands in a ledger, so a business can show what it saved and a
+donation partner can see what it received.
+
 ## Users and roles
 Target design. The code today stores only the strings `supplier` and `employee` in
 `User.role` (`server/prisma/schema.prisma`) and performs **no role check** — see

@@ -40,6 +40,16 @@ This file separates executable behavior from the target specifications.
 - All client API call sites resolve through `VITE_API_BASE_URL`
 	(`client/src/config/api.js`); no retired hosts remain in the SPA.
 
+- **Expiry Rescue** (`server/src/modules/rescue/`, `client/src/scenes/rescuePage/`):
+	perishable stock tracked as dated lots, a dependency-free FEFO engine
+	(`engine.ts`, unit-tested in `server/test/rescue-engine.test.js`) that
+	projects units left over at expiry and recommends a markdown, a donation or
+	removal, owner-scoped endpoints that use the token's user id, an impact ledger,
+	and demo perishables with lots that are re-dated on boot so the demo always
+	shows live risk. Known limits: demand is a flat daily rate (no seasonality),
+	elasticity is one global assumption (default 1.5), and a markdown is
+	recorded as a plan, so its value is projected rather than measured.
+
 ## Not implemented yet
 
 - Refresh-token rotation, session revocation, and RBAC middleware (login issues a

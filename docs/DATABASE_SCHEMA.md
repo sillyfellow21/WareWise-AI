@@ -26,6 +26,19 @@ maxQuantity, status, category, bookings (JSON), createdAt, updatedAt`
 No supplier, warehouse, inventory, movement, order, payment, forecast or audit-log
 table exists.
 
+### StockLot
+A dated batch of a product: `productId`, `ownerId`, `lotCode`, `quantity`,
+`unitCost?`, `receivedAt`, `expiresAt`, `discountPct?` and `status`
+(`active` · `markdown` · `cleared`). Indexed by owner and product.
+`Product.avgDailySales` (nullable) is the sales rate the expiry forecast uses.
+
+### RescueAction
+The rescue ledger: one row per markdown, donation, transfer or write-off, with
+`lotId`, `productId`, `ownerId`, `action`, `quantity`, `discountPct?`,
+`recipient?` and `valueRecovered`. Markdowns record the value they are expected
+to recover. Donations and transfers record the value of goods put to use rather
+than binned. Write-offs record zero.
+
 ## The target model (not implemented)
 
 PostgreSQL is the system of record, all timestamps UTC, and the design calls for

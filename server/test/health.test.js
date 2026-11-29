@@ -37,3 +37,14 @@ test('metrics is plain text', async () => {
   assert.equal(response.status, 200);
   assert.match(await response.text(), /warewise_process_uptime_seconds/);
 });
+test('expiry rescue routes require a signed-in user', async () => {
+  for (const [method, path] of [
+    ['GET', '/rescue/radar'],
+    ['GET', '/rescue/impact'],
+    ['POST', '/rescue/lots'],
+    ['POST', '/rescue/lots/some-lot/actions'],
+  ]) {
+    const response = await fetch(`${baseUrl}${path}`, { method });
+    assert.equal(response.status, 403, `${method} ${path}`);
+  }
+});

@@ -10,6 +10,7 @@ import EmployeeProfilePage from '../scenes/employeeprofilePage';
 import PaymentPage from '../scenes/paymentPage';
 import PredictionPage from '../scenes/predictionsPage';
 import DeletePage from '../scenes/deletePage';
+import RescuePage from '../scenes/rescuePage';
 
 const protectedRoutes = [
   { path: '/home', element: <HomePage /> },
@@ -19,6 +20,7 @@ const protectedRoutes = [
   { path: '/pay', element: <PaymentPage /> },
   { path: '/prediction', element: <PredictionPage /> },
   { path: '/delete', element: <DeletePage /> },
+  { path: '/rescue', element: <RescuePage /> },
   { path: '/profile', element: <ProfilePage /> },
 ];
 

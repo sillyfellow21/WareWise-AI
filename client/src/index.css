@@ -142,13 +142,121 @@ body {
   animation: ww-pulse 2s var(--ww-ease) infinite;
 }
 
+/* ── Expiry Rescue visuals ─────────────────────────────────────────── */
+
+/* deep blue → violet hero band with two soft glows */
+.ww-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(600px 300px at 85% -10%, rgba(140, 68, 217, 0.55), transparent 70%),
+    radial-gradient(500px 260px at -5% 110%, rgba(56, 209, 241, 0.35), transparent 70%),
+    linear-gradient(135deg, #0f1e44 0%, #1d3a8a 45%, #2e5bdc 75%, #8c44d9 120%);
+}
+
+/* faint grid texture over the hero, like a warehouse floor plan */
+.ww-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 85%);
+  pointer-events: none;
+}
+
+.ww-hero > * {
+  position: relative;
+}
+
+.ww-glass {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@keyframes ww-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.ww-float {
+  animation: ww-float 6s ease-in-out infinite;
+}
+
+.ww-float:nth-child(2) { animation-delay: -2s; }
+.ww-float:nth-child(3) { animation-delay: -4s; }
+
+/* bars grow in from the left when a chart appears */
+@keyframes ww-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ww-grow {
+  transform-origin: left center;
+  transform-box: fill-box;
+  animation: ww-grow 900ms var(--ww-ease) both;
+}
+
+/* diagonal stripes for stock that will be left over */
+.ww-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #ec4343 0 6px,
+    #f47272 6px 12px
+  );
+}
+
+@keyframes ww-ring {
+  from {
+    stroke-dashoffset: var(--ww-ring-full);
+  }
+}
+
+.ww-ring {
+  animation: ww-ring 1200ms var(--ww-ease) both;
+}
+
+@keyframes ww-urgent {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(236, 67, 67, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(236, 67, 67, 0);
+  }
+}
+
+.ww-urgent {
+  animation: ww-urgent 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .ww-page,
   .ww-stagger > *,
-  .ww-live-dot::after {
+  .ww-live-dot::after,
+  .ww-float,
+  .ww-grow,
+  .ww-ring,
+  .ww-urgent {
     animation: none;
   }
 }

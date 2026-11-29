@@ -7,255 +7,133 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
   useMediaQuery,
 } from '@mui/material';
 import Navbar from '../navbar';
 import WidgetWrapper from '../../components/WidgetWrapper';
 import { apiUrl } from '../../config/api';
+import { ACTION_LABELS, RISK, formatDays, money, units } from '../../features/rescue/format';
+import AnimatedNumber from '../../features/rescue/components/AnimatedNumber';
+import RescueRing from '../../features/rescue/components/RescueRing';
+import ShelfForecast from '../../features/rescue/components/ShelfForecast';
+import ActionDialog from '../../features/rescue/components/ActionDialog';
+import AddLotForm from '../../features/rescue/components/AddLotForm';
+import DemandEditor from '../../features/rescue/components/DemandEditor';
 
-const money = (value) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(value ?? 0);
+const round = (value) => units(Math.round(value));
 
-const units = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value ?? 0);
-
-const RISK = {
-  safe: { label: 'Safe', color: 'success' },
-  watch: { label: 'Mark down', color: 'warning' },
-  urgent: { label: 'Rescue now', color: 'error' },
-  expired: { label: 'Expired', color: 'default' },
-};
-
-const ACTION_LABELS = {
-  markdown: 'Mark down',
-  donate: 'Donate',
-  transfer: 'Transfer to another branch',
-  writeoff: 'Write off',
-};
-
-const formatDays = (days) => {
-  if (days <= 0) return 'expired';
-  if (days < 1) return 'today';
-  const rounded = Math.round(days);
-  return `in ${rounded} day${rounded === 1 ? '' : 's'}`;
-};
-
-function StatCard({ label, value, hint, tone }) {
+function HeroStat({ label, value, format, hint, accent }) {
   return (
-    <WidgetWrapper sx={{ flex: '1 1 180px', minWidth: 180 }}>
-      <Typography variant="overline" color="text.secondary">
+    <Box className="ww-glass" sx={{ p: 2, flex: '1 1 160px', minWidth: 160 }}>
+      <Typography variant="overline" sx={{ color: 'rgba(255,255,255,0.72)' }}>
         {label}
       </Typography>
-      <Typography variant="h3" fontWeight={700} color={tone} sx={{ mt: 0.5 }}>
-        {value}
+      <Typography variant="h2" fontWeight={700} sx={{ color: accent ?? '#fff', lineHeight: 1.1, my: 0.5 }}>
+        <AnimatedNumber value={value} format={format} />
       </Typography>
-      <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
         {hint}
       </Typography>
-    </WidgetWrapper>
+    </Box>
   );
 }
 
-StatCard.propTypes = {
+HeroStat.propTypes = {
   label: PropTypes.string.isRequired,
-  value: PropTypes.node.isRequired,
+  value: PropTypes.number,
+  format: PropTypes.func.isRequired,
   hint: PropTypes.string,
-  tone: PropTypes.string,
+  accent: PropTypes.string,
 };
 
-function ActionDialog({ target, onClose, onSubmit, busy }) {
-  const [action, setAction] = useState('donate');
-  const [quantity, setQuantity] = useState('');
-  const [discountPct, setDiscountPct] = useState('');
-  const [recipient, setRecipient] = useState('');
-
-  useEffect(() => {
-    if (!target) return;
-    const suggested = target.lot.recommendation;
-    setAction(
-      suggested.action === 'markdown'
-        ? 'markdown'
-        : suggested.action === 'remove'
-          ? 'writeoff'
-          : 'donate',
-    );
-    setQuantity(String(target.lot.atRiskUnits || target.lot.quantity));
-    setDiscountPct(String(suggested.discountPct ?? 20));
-    setRecipient('');
-  }, [target]);
-
-  if (!target) return null;
-  const { lot, product } = target;
-
+function SectionTitle({ overline, title }) {
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>
-        Rescue {product.name} · {lot.lotCode}
-      </DialogTitle>
-      <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
+    <Box mb={1.5}>
+      <Typography variant="overline" color="primary">
+        {overline}
+      </Typography>
+      <Typography variant="h4" fontWeight={700}>
+        {title}
+      </Typography>
+    </Box>
+  );
+}
+
+SectionTitle.propTypes = {
+  overline: PropTypes.string.isRequired,
+  title: PropTypes.string.isRequired,
+};
+
+const ACTION_ICON = { markdown: '🏷️', donate: '🤝', remove: '🗑️', none: '✅' };
+
+function Priorities({ items, onAct }) {
+  if (items.length === 0) {
+    return (
+      <Box py={2} textAlign="center">
+        <Typography fontSize="2rem">🎉</Typography>
         <Typography variant="body2" color="text.secondary">
-          {lot.recommendation.reason}
+          Nothing at risk. Every tracked lot sells through before its date.
         </Typography>
-        <TextField select label="Action" value={action} onChange={(e) => setAction(e.target.value)}>
-          {Object.entries(ACTION_LABELS).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          label="Units"
-          type="number"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          helperText={`${units(lot.quantity)} units left in this lot`}
-          inputProps={{ min: 1, max: lot.quantity }}
-        />
-        {action === 'markdown' && (
-          <TextField
-            label="Discount %"
-            type="number"
-            value={discountPct}
-            onChange={(e) => setDiscountPct(e.target.value)}
-            inputProps={{ min: 1, max: 90 }}
-          />
-        )}
-        {(action === 'donate' || action === 'transfer') && (
-          <TextField
-            label={action === 'donate' ? 'Donated to' : 'Transferred to'}
-            placeholder={action === 'donate' ? 'e.g. local food bank, shelter, clinic' : 'e.g. Dhanmondi branch'}
-            value={recipient}
-            onChange={(e) => setRecipient(e.target.value)}
-          />
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button
-          variant="contained"
-          disabled={busy}
-          onClick={() =>
-            onSubmit(lot.id, {
-              action,
-              quantity: Number(quantity),
-              ...(action === 'markdown' ? { discountPct: Number(discountPct) } : {}),
-              ...(recipient ? { recipient } : {}),
-            })
-          }
-        >
-          {busy ? 'Saving…' : 'Record'}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-ActionDialog.propTypes = {
-  target: PropTypes.shape({
-    lot: PropTypes.object.isRequired,
-    product: PropTypes.object.isRequired,
-  }),
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  busy: PropTypes.bool,
-};
-
-const emptyLot = { productId: '', lotCode: '', quantity: '', expiresAt: '', unitCost: '' };
-
-function AddLotForm({ products, onCreate, busy }) {
-  const [form, setForm] = useState(emptyLot);
-  const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
-
+      </Box>
+    );
+  }
   return (
-    <Box
-      component="form"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const ok = await onCreate({
-          productId: form.productId,
-          lotCode: form.lotCode || undefined,
-          quantity: Number(form.quantity),
-          expiresAt: form.expiresAt,
-          ...(form.unitCost !== '' ? { unitCost: Number(form.unitCost) } : {}),
-        });
-        if (ok) setForm(emptyLot);
-      }}
-      sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', pb: 1.5 }}
-    >
-      <TextField select required label="Product" value={form.productId} onChange={update('productId')}>
-        {products.map((product) => (
-          <MenuItem key={product.productId} value={product.productId}>
-            {product.name}
-          </MenuItem>
-        ))}
-      </TextField>
-      <TextField required label="Units" type="number" value={form.quantity} onChange={update('quantity')} />
-      <TextField
-        required
-        label="Expires on"
-        type="date"
-        value={form.expiresAt}
-        onChange={update('expiresAt')}
-        InputLabelProps={{ shrink: true }}
-      />
-      <TextField label="Unit cost (optional)" type="number" value={form.unitCost} onChange={update('unitCost')} />
-      <TextField label="Lot code (optional)" value={form.lotCode} onChange={update('lotCode')} />
-      <Button type="submit" variant="contained" disabled={busy || products.length === 0}>
-        Track lot
-      </Button>
+    <Box display="grid" gap={1.25}>
+      {items.map(({ lot, product }) => {
+        const risk = RISK[lot.riskLevel];
+        const urgent = lot.riskLevel === 'urgent' || lot.riskLevel === 'expired';
+        return (
+          <Box
+            key={lot.id}
+            className={urgent ? 'ww-urgent' : undefined}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              p: 1.5,
+              borderRadius: '12px',
+              border: '1px solid',
+              borderColor: 'divider',
+              borderLeft: `4px solid ${risk.hex}`,
+            }}
+          >
+            <Typography fontSize="1.5rem" aria-hidden="true">
+              {ACTION_ICON[lot.recommendation.action]}
+            </Typography>
+            <Box flex={1} minWidth={0}>
+              <Typography variant="body2" fontWeight={700} noWrap>
+                {product.name}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" component="p" noWrap>
+                {units(lot.atRiskUnits)} left over · {money(lot.valueAtRisk)} · {formatDays(lot.daysToExpiry)}
+              </Typography>
+            </Box>
+            <Button size="small" variant="contained" color={urgent ? 'error' : 'warning'} onClick={() => onAct({ lot, product })}>
+              {lot.recommendation.action === 'markdown'
+                ? `${lot.recommendation.discountPct}% off`
+                : lot.recommendation.action === 'donate'
+                  ? 'Donate'
+                  : 'Resolve'}
+            </Button>
+          </Box>
+        );
+      })}
     </Box>
   );
 }
 
-AddLotForm.propTypes = {
-  products: PropTypes.arrayOf(PropTypes.shape({ productId: PropTypes.string, name: PropTypes.string }))
-    .isRequired,
-  onCreate: PropTypes.func.isRequired,
-  busy: PropTypes.bool,
-};
-
-function DemandEditor({ product, onSave }) {
-  const [value, setValue] = useState(String(product.dailyDemand));
-  useEffect(() => setValue(String(product.dailyDemand)), [product.dailyDemand]);
-  return (
-    <Box display="flex" alignItems="center" gap={1}>
-      <TextField
-        size="small"
-        type="number"
-        label="Sells / day"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        sx={{ width: 120 }}
-      />
-      <Button size="small" onClick={() => onSave(product.productId, Number(value))}>
-        Save
-      </Button>
-      {product.demandSource === 'estimated' && (
-        <Chip size="small" variant="outlined" label="estimated" title="No sales rate recorded yet" />
-      )}
-    </Box>
-  );
-}
-
-DemandEditor.propTypes = {
-  product: PropTypes.shape({
-    productId: PropTypes.string.isRequired,
-    dailyDemand: PropTypes.number.isRequired,
-    demandSource: PropTypes.string,
-  }).isRequired,
-  onSave: PropTypes.func.isRequired,
+Priorities.propTypes = {
+  items: PropTypes.arrayOf(
+    PropTypes.shape({ lot: PropTypes.object.isRequired, product: PropTypes.object.isRequired }),
+  ).isRequired,
+  onAct: PropTypes.func.isRequired,
 };
 
 const RescuePage = () => {
@@ -323,9 +201,19 @@ const RescuePage = () => {
     }
   };
 
+  const trackedProducts = useMemo(() => radar?.products ?? [], [radar]);
   const allProducts = useMemo(
-    () => [...(radar?.products ?? []), ...(radar?.untrackedProducts ?? [])],
-    [radar],
+    () => [...trackedProducts, ...(radar?.untrackedProducts ?? [])],
+    [trackedProducts, radar],
+  );
+  const priorities = useMemo(
+    () =>
+      trackedProducts
+        .flatMap((product) => product.lots.map((lot) => ({ lot, product })))
+        .filter(({ lot }) => lot.atRiskUnits > 0)
+        .sort((a, b) => b.lot.valueAtRisk - a.lot.valueAtRisk)
+        .slice(0, 4),
+    [trackedProducts],
   );
 
   const totals = radar?.totals;
@@ -333,21 +221,76 @@ const RescuePage = () => {
   return (
     <Box>
       <Navbar />
-      <Box padding="2rem 6%" display="grid" gap="1.5rem">
-        <Box>
-          <Typography variant="overline" color="primary">
-            Expiry Rescue
-          </Typography>
-          <Typography variant="h2" fontWeight={700}>
-            Catch waste before it happens
-          </Typography>
-          <Typography color="text.secondary" sx={{ maxWidth: 720, mt: 1 }}>
-            WareWise plays your perishable stock forward, day by day and oldest first, against how
-            fast it actually sells. It shows you which units will still be on the shelf when their
-            date runs out, and what will save them: a markdown in time, a transfer, or a donation.
-          </Typography>
+
+      {/* hero */}
+      <Box className="ww-hero" sx={{ px: '6%', pt: 5, pb: 6 }}>
+        <Box
+          display="flex"
+          flexDirection={isWide ? 'row' : 'column'}
+          alignItems={isWide ? 'center' : 'flex-start'}
+          justifyContent="space-between"
+          gap={3}
+        >
+          <Box maxWidth={640}>
+            <Chip
+              label="Expiry Rescue"
+              size="small"
+              sx={{ bgcolor: 'rgba(255,255,255,0.16)', color: '#fff', fontWeight: 700, mb: 1.5 }}
+            />
+            <Typography variant="h1" fontWeight={800} sx={{ lineHeight: 1.05, fontSize: { xs: 34, md: 46 } }}>
+              Catch waste{' '}
+              <Box
+                component="span"
+                sx={{
+                  background: 'linear-gradient(90deg, #38d1f1, #b7f5c0)',
+                  WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                before it happens
+              </Box>
+            </Typography>
+            <Typography sx={{ mt: 1.5, color: 'rgba(255,255,255,0.8)', fontSize: 15 }}>
+              Every lot is played forward, oldest first, against how fast it sells. You see what
+              will still be on the shelf when its date runs out, and the cheapest way to save it.
+            </Typography>
+          </Box>
+          <RescueRing rate={impact?.rescueRate ?? null} />
         </Box>
 
+        <Box display="flex" flexWrap="wrap" gap={2} mt={4} className="ww-stagger">
+          <HeroStat
+            label="Value at risk"
+            value={totals?.valueAtRisk}
+            format={money}
+            hint="expires unsold if nothing changes"
+            accent="#ffb4b4"
+          />
+          <HeroStat
+            label="Units at risk"
+            value={totals?.unitsAtRisk}
+            format={round}
+            hint={`${totals?.lotsAtRisk ?? 0} of ${totals?.lotsTracked ?? 0} lots`}
+          />
+          <HeroStat
+            label="Act today"
+            value={totals?.urgentLots}
+            format={round}
+            hint="lots to donate, transfer or pull"
+            accent="#ffd59a"
+          />
+          <HeroStat
+            label="Rescued so far"
+            value={impact?.valueRecovered}
+            format={money}
+            hint={`${units(impact?.unitsRescued)} units kept out of the bin`}
+            accent="#b7f5c0"
+          />
+        </Box>
+      </Box>
+
+      <Box padding="0 6% 3rem" display="grid" gap="1.5rem" sx={{ mt: '-1.5rem' }}>
         {error && <Alert severity="error">{error}</Alert>}
         {notice && (
           <Alert severity="success" onClose={() => setNotice('')}>
@@ -356,46 +299,29 @@ const RescuePage = () => {
         )}
 
         {loading ? (
-          <Box display="flex" justifyContent="center" py={6}>
+          <WidgetWrapper display="flex" justifyContent="center" py={6}>
             <CircularProgress />
-          </Box>
+          </WidgetWrapper>
         ) : (
           <>
-            <Box display="flex" flexWrap="wrap" gap="1rem">
-              <StatCard
-                label="Value at risk"
-                value={money(totals?.valueAtRisk)}
-                hint="stock that will expire unsold if nothing changes"
-                tone="error.main"
-              />
-              <StatCard
-                label="Units at risk"
-                value={units(totals?.unitsAtRisk)}
-                hint={`${totals?.lotsAtRisk ?? 0} of ${totals?.lotsTracked ?? 0} lots`}
-              />
-              <StatCard
-                label="Need action now"
-                value={units(totals?.urgentLots)}
-                hint="lots to donate, transfer or pull"
-                tone="warning.main"
-              />
-              <StatCard
-                label="Rescued so far"
-                value={money(impact?.valueRecovered)}
-                hint={`${units(impact?.unitsRescued)} units kept out of the bin`}
-                tone="success.main"
-              />
-              <StatCard
-                label="Rescue rate"
-                value={impact?.rescueRate == null ? '–' : `${Math.round(impact.rescueRate * 100)}%`}
-                hint="rescued ÷ (rescued + written off)"
-              />
+            <Box
+              display="grid"
+              gap="1.5rem"
+              gridTemplateColumns={isWide ? 'minmax(0, 5fr) minmax(0, 3fr)' : '1fr'}
+              alignItems="start"
+            >
+              <WidgetWrapper sx={{ pb: 2 }}>
+                <SectionTitle overline="shelf forecast" title="What sells, and what won't" />
+                <ShelfForecast products={trackedProducts} />
+              </WidgetWrapper>
+              <WidgetWrapper sx={{ pb: 2 }}>
+                <SectionTitle overline="today" title="Priorities" />
+                <Priorities items={priorities} onAct={setTarget} />
+              </WidgetWrapper>
             </Box>
 
             <WidgetWrapper>
-              <Typography variant="h5" fontWeight={600} mb={1.5}>
-                Track a delivery
-              </Typography>
+              <SectionTitle overline="new delivery" title="Track a lot" />
               <AddLotForm
                 products={allProducts}
                 busy={busy}
@@ -413,7 +339,7 @@ const RescuePage = () => {
               )}
             </WidgetWrapper>
 
-            {(radar?.products ?? []).map((product) => (
+            {trackedProducts.map((product) => (
               <WidgetWrapper key={product.productId}>
                 <Box
                   display="flex"
@@ -424,12 +350,11 @@ const RescuePage = () => {
                   mb={1}
                 >
                   <Box>
-                    <Typography variant="h5" fontWeight={600}>
+                    <Typography variant="h5" fontWeight={700}>
                       {product.name}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {product.category} · {money(product.valueAtRisk)} at risk ·{' '}
-                      {units(product.atRiskUnits)} units
+                      {product.category} · {money(product.valueAtRisk)} at risk · {units(product.atRiskUnits)} units
                     </Typography>
                   </Box>
                   <DemandEditor
@@ -441,7 +366,7 @@ const RescuePage = () => {
                             method: 'PATCH',
                             body: JSON.stringify({ avgDailySales }),
                           }),
-                        'Sales rate saved.',
+                        'Sales rate saved. The forecast has been updated.',
                       )
                     }
                   />
@@ -456,14 +381,14 @@ const RescuePage = () => {
                         <TableCell align="right">Will sell</TableCell>
                         <TableCell align="right">Left over</TableCell>
                         <TableCell>Status</TableCell>
-                        <TableCell>What to do</TableCell>
+                        <TableCell>Why</TableCell>
                         <TableCell />
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       {product.lots.map((lot) => (
-                        <TableRow key={lot.id}>
-                          <TableCell>{lot.lotCode}</TableCell>
+                        <TableRow key={lot.id} hover>
+                          <TableCell sx={{ fontFamily: 'Space Mono, monospace' }}>{lot.lotCode}</TableCell>
                           <TableCell align="right">{units(lot.quantity)}</TableCell>
                           <TableCell>{formatDays(lot.daysToExpiry)}</TableCell>
                           <TableCell align="right">{units(lot.projectedSold)}</TableCell>
@@ -479,7 +404,12 @@ const RescuePage = () => {
                           <TableCell>
                             <Chip size="small" color={RISK[lot.riskLevel].color} label={RISK[lot.riskLevel].label} />
                             {lot.currentDiscountPct ? (
-                              <Chip size="small" variant="outlined" sx={{ ml: 0.5 }} label={`${lot.currentDiscountPct}% off`} />
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                sx={{ ml: 0.5 }}
+                                label={`${lot.currentDiscountPct}% off`}
+                              />
                             ) : null}
                           </TableCell>
                           <TableCell sx={{ maxWidth: 340 }}>
@@ -499,9 +429,7 @@ const RescuePage = () => {
             ))}
 
             <WidgetWrapper>
-              <Typography variant="h5" fontWeight={600} mb={1}>
-                Rescue ledger
-              </Typography>
+              <SectionTitle overline="impact" title="Rescue ledger" />
               {(impact?.recent ?? []).length === 0 ? (
                 <Typography variant="body2" color="text.secondary" pb={1.5}>
                   Nothing recorded yet. Every markdown, donation, transfer and write-off lands here,
@@ -511,7 +439,7 @@ const RescuePage = () => {
                 <Table size="small">
                   <TableBody>
                     {impact.recent.map((entry) => (
-                      <TableRow key={entry.id}>
+                      <TableRow key={entry.id} hover>
                         <TableCell>{new Date(entry.createdAt).toLocaleDateString()}</TableCell>
                         <TableCell>{ACTION_LABELS[entry.action] ?? entry.action}</TableCell>
                         <TableCell>{entry.productName}</TableCell>

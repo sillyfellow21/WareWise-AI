@@ -31,11 +31,15 @@ const round = (value) => units(Math.round(value));
 
 function HeroStat({ label, value, format, hint, accent }) {
   return (
-    <Box className="ww-glass" sx={{ p: 2, flex: '1 1 160px', minWidth: 160 }}>
+    <Box className="ww-glass" sx={{ p: { xs: 1.5, md: 2 }, flex: '1 1 140px', minWidth: 0 }}>
       <Typography variant="overline" sx={{ color: 'rgba(255,255,255,0.72)' }}>
         {label}
       </Typography>
-      <Typography variant="h2" fontWeight={700} sx={{ color: accent ?? '#fff', lineHeight: 1.1, my: 0.5 }}>
+      <Typography
+        variant="h2"
+        fontWeight={700}
+        sx={{ color: accent ?? '#fff', lineHeight: 1.1, my: 0.5, fontSize: { xs: 22, md: 32 } }}
+      >
         <AnimatedNumber value={value} format={format} />
       </Typography>
       <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
@@ -85,7 +89,7 @@ function Priorities({ items, onAct }) {
     );
   }
   return (
-    <Box display="grid" gap={1.25}>
+    <Box display="grid" gridTemplateColumns="minmax(0, 1fr)" gap={1.25}>
       {items.map(({ lot, product }) => {
         const risk = RISK[lot.riskLevel];
         const urgent = lot.riskLevel === 'urgent' || lot.riskLevel === 'expired';
@@ -111,7 +115,7 @@ function Priorities({ items, onAct }) {
               <Typography variant="body2" fontWeight={700} noWrap>
                 {product.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary" component="p" noWrap>
+              <Typography variant="caption" color="text.secondary" component="p">
                 {units(lot.atRiskUnits)} left over · {money(lot.valueAtRisk)} · {formatDays(lot.daysToExpiry)}
               </Typography>
             </Box>
@@ -211,7 +215,12 @@ const RescuePage = () => {
       trackedProducts
         .flatMap((product) => product.lots.map((lot) => ({ lot, product })))
         .filter(({ lot }) => lot.atRiskUnits > 0)
-        .sort((a, b) => b.lot.valueAtRisk - a.lot.valueAtRisk)
+        // whatever cannot wait comes first, then the most money at risk
+        .sort(
+          (a, b) =>
+            Number(a.lot.riskLevel === 'watch') - Number(b.lot.riskLevel === 'watch') ||
+            b.lot.valueAtRisk - a.lot.valueAtRisk,
+        )
         .slice(0, 4),
     [trackedProducts],
   );
@@ -290,7 +299,13 @@ const RescuePage = () => {
         </Box>
       </Box>
 
-      <Box padding="0 6% 3rem" display="grid" gap="1.5rem" sx={{ mt: '-1.5rem' }}>
+      <Box
+        padding="0 6% 3rem"
+        display="grid"
+        gridTemplateColumns="minmax(0, 1fr)"
+        gap="1.5rem"
+        sx={{ mt: '-1.5rem', position: 'relative', zIndex: 1 }}
+      >
         {error && <Alert severity="error">{error}</Alert>}
         {notice && (
           <Alert severity="success" onClose={() => setNotice('')}>
@@ -307,7 +322,7 @@ const RescuePage = () => {
             <Box
               display="grid"
               gap="1.5rem"
-              gridTemplateColumns={isWide ? 'minmax(0, 5fr) minmax(0, 3fr)' : '1fr'}
+              gridTemplateColumns={isWide ? 'minmax(0, 5fr) minmax(0, 3fr)' : 'minmax(0, 1fr)'}
               alignItems="start"
             >
               <WidgetWrapper sx={{ pb: 2 }}>
@@ -372,7 +387,7 @@ const RescuePage = () => {
                   />
                 </Box>
                 <TableContainer>
-                  <Table size="small">
+                  <Table size="small" sx={{ minWidth: 820 }}>
                     <TableHead>
                       <TableRow>
                         <TableCell>Lot</TableCell>
@@ -436,23 +451,25 @@ const RescuePage = () => {
                   so you can show exactly how much waste you avoided.
                 </Typography>
               ) : (
-                <Table size="small">
-                  <TableBody>
-                    {impact.recent.map((entry) => (
-                      <TableRow key={entry.id} hover>
-                        <TableCell>{new Date(entry.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell>{ACTION_LABELS[entry.action] ?? entry.action}</TableCell>
-                        <TableCell>{entry.productName}</TableCell>
-                        <TableCell align="right">{units(entry.quantity)} units</TableCell>
-                        <TableCell>
-                          {entry.action === 'markdown' && `${entry.discountPct}% off`}
-                          {entry.recipient && `→ ${entry.recipient}`}
-                        </TableCell>
-                        <TableCell align="right">{money(entry.valueRecovered)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <TableContainer>
+                  <Table size="small" sx={{ minWidth: 560 }}>
+                    <TableBody>
+                      {impact.recent.map((entry) => (
+                        <TableRow key={entry.id} hover>
+                          <TableCell>{new Date(entry.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell>{ACTION_LABELS[entry.action] ?? entry.action}</TableCell>
+                          <TableCell>{entry.productName}</TableCell>
+                          <TableCell align="right">{units(entry.quantity)} units</TableCell>
+                          <TableCell>
+                            {entry.action === 'markdown' && `${entry.discountPct}% off`}
+                            {entry.recipient && `→ ${entry.recipient}`}
+                          </TableCell>
+                          <TableCell align="right">{money(entry.valueRecovered)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               )}
             </WidgetWrapper>
           </>

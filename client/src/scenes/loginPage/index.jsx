@@ -109,7 +109,7 @@ const LoginPage = () => {
             or a donation can still save them.
           </Typography>
 
-          <Box display="grid" gap={1.5} mt={4}>
+          <Box display={isWide ? "grid" : "none"} gap={1.5} mt={4}>
             {SAMPLE_LOTS.map((lot) => (
               <LotCard key={lot.code} {...lot} />
             ))}

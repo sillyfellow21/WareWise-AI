@@ -128,8 +128,10 @@ export const assessLots = (lots: LotInput[], options: EngineOptions): LotRisk[] 
     const capacity = demand * days;
     const sold = Math.min(lot.quantity, Math.max(0, capacity - soldBefore));
     soldBefore += sold;
-    const atRisk = round2(lot.quantity - sold);
-    const projectedSold = round2(sold);
+    // Countable stock is reported in whole units ("40 left over", never 40.01);
+    // stock recorded in fractions (kg, litres) keeps two decimals.
+    const projectedSold = Number.isInteger(lot.quantity) ? Math.round(sold) : round2(sold);
+    const atRisk = round2(lot.quantity - projectedSold);
     const valueAtRisk = round2(atRisk * lot.unitValue);
 
     if (atRisk <= 0) {
@@ -154,9 +156,12 @@ export const assessLots = (lots: LotInput[], options: EngineOptions): LotRisk[] 
     const discountPct = Number.isFinite(rawDiscount) ? toDiscountStep(rawDiscount) : null;
 
     if (days <= donateWithinDays || discountPct === null || discountPct > maxDiscountPct) {
+      const wholeDays = Math.round(days);
+      const expiry =
+        days < 1 ? 'within a day' : `in ${wholeDays} day${wholeDays === 1 ? '' : 's'}`;
       const why =
         days <= donateWithinDays
-          ? `expires in ${round2(days)} days, too soon for a markdown to work`
+          ? `expires ${expiry}, too soon for a markdown to work`
           : discountPct === null
             ? 'there is no recorded demand to mark down into'
             : `clearing it would need ${discountPct}% off, deeper than the ${maxDiscountPct}% cap`;

@@ -23,7 +23,7 @@ function ShelfForecast({ products }) {
   }
 
   return (
-    <Box display="grid" gap={1.5}>
+    <Box display="grid" gridTemplateColumns="minmax(0, 1fr)" gap={1.5}>
       {rows.map((row, index) => {
         const width = (row.quantity / largest) * 100;
         const soldShare = row.quantity > 0 ? (row.projectedSold / row.quantity) * 100 : 0;
@@ -31,13 +31,13 @@ function ShelfForecast({ products }) {
         return (
           <Box key={row.id}>
             <Box display="flex" justifyContent="space-between" alignItems="baseline" gap={1} mb={0.5}>
-              <Typography variant="body2" fontWeight={600} noWrap>
+              <Typography variant="body2" fontWeight={600} noWrap sx={{ minWidth: 0 }}>
                 {row.productName}{' '}
                 <Typography component="span" variant="caption" color="text.secondary">
                   {row.lotCode} · {formatDays(row.daysToExpiry)}
                 </Typography>
               </Typography>
-              <Typography variant="caption" sx={{ color: risk.hex, fontWeight: 700 }} noWrap>
+              <Typography variant="caption" sx={{ color: risk.hex, fontWeight: 700, flexShrink: 0 }} noWrap>
                 {row.atRiskUnits > 0 ? `${units(row.atRiskUnits)} left over` : 'sells through'}
               </Typography>
             </Box>
@@ -73,7 +73,7 @@ function ShelfForecast({ products }) {
           </Box>
         );
       })}
-      <Box display="flex" gap={2} mt={0.5}>
+      <Box display="flex" flexWrap="wrap" gap={2} mt={0.5}>
         <Legend swatch="linear-gradient(90deg, #2e5bdc, #38d1f1)" label="sells before its date" />
         <Legend swatch="repeating-linear-gradient(-45deg, #ec4343 0 4px, #f47272 4px 8px)" label="left over at expiry" />
       </Box>

@@ -100,11 +100,12 @@ try {
   await run('npx', ['prisma', 'db', 'push', '--skip-generate']);
   log('prisma db push applied');
 
-  serverProcess = spawn('node', ['dist/server.js'], {
+  // No shell here: on Windows, killing a shell leaves the server running and
+  // the script never exits.
+  serverProcess = spawn(process.execPath, ['dist/server.js'], {
     cwd: serverDir,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: process.env,
-    shell: true,
   });
   serverProcess.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
   serverProcess.stderr.on('data', (chunk) => process.stderr.write(`[api] ${chunk}`));
@@ -157,7 +158,7 @@ try {
       '/products?page=1&sort=quantity,desc&category=&status=&name=',
     );
     assert.equal(response.status, 200);
-    assert.equal(body.total, 7, 'seeded product count');
+    assert.equal(body.total, 10, 'seeded product count');
     assert.ok(Array.isArray(body.category) && body.category.length >= 6);
     assert.ok(body.status.includes('Marketplace'));
     const first = body.products[0];
@@ -225,7 +226,7 @@ try {
       body: form,
     });
     assert.equal(response.status, 201, JSON.stringify(body));
-    assert.equal(body.length, 8, 'legacy shape: full product array');
+    assert.equal(body.length, 11, 'legacy shape: full product array');
     assert.ok(body.some((product) => product.name === 'Smoke Test Widget'));
   });
 
@@ -328,6 +329,111 @@ try {
     }
     const cached = await jsonFetch('/predictMonthly?month=2&year=2026');
     assert.ok(Number.isFinite(cached.body.P4));
+  });
+
+  const auth = () => ({ Authorization: `Bearer ${token}` });
+  const jsonAuth = () => ({ 'Content-Type': 'application/json', ...auth() });
+  const radar = async () => (await jsonFetch('/rescue/radar', { headers: auth() })).body.data;
+  const lotById = (data, id) => data.products.flatMap((p) => p.lots).find((lot) => lot.id === id);
+  const act = (lotId, payload) =>
+    jsonFetch(`/rescue/lots/${lotId}/actions`, {
+      method: 'POST',
+      headers: jsonAuth(),
+      body: JSON.stringify(payload),
+    });
+
+  await step('rescue radar flags the seeded lots', async () => {
+    const data = await radar();
+    assert.equal(data.totals.lotsTracked, 5);
+    assert.equal(data.totals.lotsAtRisk, 4);
+    assert.equal(lotById(data, 'seed_lot_milk_a').recommendation.action, 'donate');
+    assert.equal(lotById(data, 'seed_lot_milk_b').recommendation.action, 'markdown');
+    assert.equal(lotById(data, 'seed_lot_milk_b').recommendation.discountPct, 25);
+    assert.equal(lotById(data, 'seed_lot_bread_a').recommendation.action, 'donate');
+    assert.equal(lotById(data, 'seed_lot_pcm_a').recommendation.discountPct, 15);
+    assert.equal(lotById(data, 'seed_lot_pcm_b').riskLevel, 'safe');
+  });
+
+  await step('rescue markdown, re-priced, counts once', async () => {
+    const first = await act('seed_lot_milk_b', { action: 'markdown', quantity: 100, discountPct: 20 });
+    assert.equal(first.response.status, 201, JSON.stringify(first.body));
+    const second = await act('seed_lot_milk_b', { action: 'markdown', quantity: 100, discountPct: 25 });
+    assert.equal(second.response.status, 201);
+    const { body } = await jsonFetch('/rescue/impact', { headers: auth() });
+    assert.equal(body.data.byAction.markdown.count, 1);
+    assert.equal(body.data.byAction.markdown.value, 67.5);
+    assert.equal(lotById(await radar(), 'seed_lot_milk_b').currentDiscountPct, 25);
+  });
+
+  await step('rescue donation moves stock and lands in the ledger', async () => {
+    const result = await act('seed_lot_bread_a', { action: 'donate', recipient: 'Food bank' });
+    assert.equal(result.response.status, 201, JSON.stringify(result.body));
+    assert.equal(result.body.data.lot.status, 'cleared');
+    const product = await jsonFetch('/products/seed_product_bread/product');
+    assert.equal(product.body.quantity, 0);
+    const again = await act('seed_lot_bread_a', { action: 'donate' });
+    assert.equal(again.response.status, 409);
+    const { body } = await jsonFetch('/rescue/impact', { headers: auth() });
+    assert.equal(body.data.unitsDonated, 70);
+    assert.equal(body.data.rescueRate, 1);
+  });
+
+  await step('rescue validation', async () => {
+    const tooMany = await act('seed_lot_milk_a', { action: 'donate', quantity: 99999 });
+    assert.equal(tooMany.response.status, 400);
+    assert.equal((await act('seed_lot_milk_a', { action: 'markdown' })).response.status, 400);
+    assert.equal((await act('seed_lot_milk_a', { action: 'burn' })).response.status, 400);
+  });
+
+  await step('rescue new lot and demand update', async () => {
+    const created = await jsonFetch('/rescue/lots', {
+      method: 'POST',
+      headers: jsonAuth(),
+      body: JSON.stringify({
+        productId: 'seed_product_running_shoes',
+        quantity: 10,
+        expiresAt: '2099-01-01',
+      }),
+    });
+    assert.equal(created.response.status, 201, JSON.stringify(created.body));
+    const demand = await jsonFetch('/rescue/products/seed_product_running_shoes/demand', {
+      method: 'PATCH',
+      headers: jsonAuth(),
+      body: JSON.stringify({ avgDailySales: 3 }),
+    });
+    assert.equal(demand.response.status, 200);
+    // bread was cleared above and the shoes lot was added: still five open lots
+    assert.equal((await radar()).totals.lotsTracked, 5);
+  });
+
+  await step('rescue is owner-scoped', async () => {
+    const login = await jsonFetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'janesmith@example.com', password: 'password456' }),
+    });
+    const other = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${login.body.token}`,
+    };
+    const action = await jsonFetch('/rescue/lots/seed_lot_milk_a/actions', {
+      method: 'POST',
+      headers: other,
+      body: JSON.stringify({ action: 'writeoff' }),
+    });
+    assert.equal(action.response.status, 404);
+    const lot = await jsonFetch('/rescue/lots', {
+      method: 'POST',
+      headers: other,
+      body: JSON.stringify({
+        productId: 'seed_product_fresh_milk',
+        quantity: 1,
+        expiresAt: '2099-01-01',
+      }),
+    });
+    assert.equal(lot.response.status, 403);
+    const own = await jsonFetch('/rescue/radar', { headers: other });
+    assert.equal(own.body.data.totals.lotsTracked, 0);
   });
 
   console.log(`\nAll ${steps.length} smoke steps passed.`);

@@ -91,3 +91,15 @@ test('recovered value per action', () => {
   assert.equal(valueRecovered('transfer', 4, 2.5), 10);
   assert.equal(valueRecovered('writeoff', 10, 3), 0);
 });
+
+test('countable stock is reported in whole units even a few seconds into the day', () => {
+  const [result] = assessLots([lot('A', 70, 0.9999)], { now, dailyDemand: 60 });
+  assert.equal(result.projectedSold, 60);
+  assert.equal(result.atRiskUnits, 10);
+  assert.match(result.recommendation.reason, /^10 units .* expires within a day,/);
+});
+
+test('fractional stock keeps its decimals', () => {
+  const [result] = assessLots([lot('A', 10.5, 5)], { now, dailyDemand: 1 });
+  assert.equal(result.atRiskUnits, 5.5);
+});

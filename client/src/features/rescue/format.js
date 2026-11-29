@@ -1,5 +1,9 @@
 export const money = (value) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(value ?? 0);
+  new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+  }).format(value ?? 0);
 
 export const units = (value) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value ?? 0);
